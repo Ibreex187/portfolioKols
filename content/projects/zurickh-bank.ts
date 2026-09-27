@@ -39,20 +39,32 @@ export const zurickhBank: CaseStudyProject = {
   ],
   heroImage: {
     src: "/projects/zurickh-bank/landing.png",
-    alt: "The Zurickh Bank landing page, showing the demo balance card and the \"Demo application. No real money is held or moved.\" disclaimer.",
-    width: 1920,
-    height: 902,
+    alt: "The Zurickh Bank landing page, showing the demo balance card in Pounds and the \"Demo application. No real money is held or moved.\" disclaimer.",
+    width: 1600,
+    height: 1000,
+  },
+  heroVideo: {
+    src: "/projects/zurickh-bank/dashboard-tour.mp4",
+    poster: "/projects/zurickh-bank/dashboard-tour-poster.jpg",
+    caption:
+      "A tour from the dashboard's tiered transaction limits through beneficiaries, the simulated investment portfolio, savings and the double-entry ledger, all in Pounds.",
   },
   screenshots: [
     {
       src: "/projects/zurickh-bank/login.png",
       alt: "The Zurickh Bank sign-in page, listing PIN-protected transfers, failed sign-in alerts and the demo disclaimer.",
+      width: 1600,
+      height: 1000,
+    },
+    {
+      src: "/projects/zurickh-bank/dashboard.png",
+      alt: "The Zurickh Bank dashboard, showing the account balance in Pounds alongside daily and monthly withdraw/transfer limits for an unverified tier.",
       width: 1920,
       height: 902,
     },
     {
-      src: "/projects/zurickh-bank/savings.png",
-      alt: "The Zurickh Bank savings page, showing savings statistics and a savings health recommendation.",
+      src: "/projects/zurickh-bank/investments.png",
+      alt: "The Zurickh Bank investments page, showing available stocks with simulated prices in Pounds.",
       width: 1920,
       height: 902,
     },
@@ -126,6 +138,11 @@ export const zurickhBank: CaseStudyProject = {
       title: "Closing the signup-bonus abuse path",
       description:
         "The obvious anti-abuse check (one bonus per account) doesn't survive a user changing their account email and re-registering the old one as a new account. I moved the check to a separate email-registry collection keyed on a normalised form of the email, independent of any single user record, and wrote an integration test that reproduces exactly that abuse path to prove it's closed.",
+    },
+    {
+      title: "Catching an unbounded transaction amount",
+      description:
+        "A real deposit, not seed data, once produced a multi-quintillion-pound balance in testing. The root cause: the deposit, withdrawal and transfer validators only ever enforced a minimum amount, never a maximum, so an oversized figure went straight into the stored balance with nothing to stop it. I added a shared maximum-amount ceiling enforced twice, once in the validator and again inside the controller itself, on the basis that a controller shouldn't assume a route's validator middleware is always correctly attached, plus a dedicated test proving the exact amount that caused the bug is now rejected.",
     },
   ],
   testing:
