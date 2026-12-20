@@ -7,7 +7,7 @@ import { skills } from "@/content/skills";
 
 export const metadata: Metadata = {
   title: "Skills",
-  description: "Languages, frameworks and tools used across my projects and roles.",
+  description: "Languages, frameworks and tools from my work, studies and projects.",
 };
 
 export default function SkillsPage() {
@@ -17,8 +17,8 @@ export default function SkillsPage() {
         Skills
       </h1>
       <p className="mt-3 max-w-2xl text-muted-foreground">
-        Everything listed here has been used in at least one of the projects
-        or roles on this site.
+        Languages, frameworks and tools I&rsquo;ve used in my work, my
+        studies and the projects on this site.
       </p>
 
       <div className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2">

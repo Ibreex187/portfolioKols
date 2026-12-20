@@ -65,7 +65,7 @@ export const tyread: CaseStudyProject = {
     },
   ],
   overview:
-    "Tyread is a social reading platform I built and deploy on Vercel. It's for readers and writers, not just one or the other. Readers can discover public-domain classics and books other members have uploaded, read them right in the browser, and track their progress on personal shelves. Writers draft original fiction chapter by chapter, get feedback from readers, and publish into the same public catalogue where admin picks and public-domain titles live. It's the biggest personal project I've built so far: a Prisma schema with more than 25 models, a layered NextAuth setup with optional OAuth, and a Vitest suite that runs against a real PostgreSQL instance in CI.",
+    "Tyread is a social reading platform I built and deploy on Vercel. It's for readers and writers, not just one or the other. Readers can discover public-domain classics and books other members have uploaded, read them right in the browser, and track their progress on personal shelves. Writers draft original fiction chapter by chapter, get feedback from readers, and publish into the same public catalogue where admin picks and public-domain titles live. It's the biggest personal project I've built so far: a Prisma schema with more than 30 models, a layered NextAuth setup with optional OAuth, and a Vitest suite that runs against a real PostgreSQL instance in CI.",
   problem:
     "Most reading apps pick a side: a discovery app for readers, or a drafting tool for writers, rarely both. I wanted a public-domain classic, an admin-curated pick and an unpublished author's first chapter to all live in the same catalogue and get read with the same in-browser reader, while keeping the writer's side of things (drafts, revisions, feedback) properly separated from what's public.",
   role:
@@ -99,7 +99,7 @@ export const tyread: CaseStudyProject = {
     {
       title: "Authentication and role-based access",
       description:
-        "NextAuth handles email/password sign-in (bcrypt-hashed) plus optional Google and GitHub OAuth, added conditionally when their credentials are configured. Member and admin areas sit in their own route groups, and access is enforced by a shared, unit-tested route-access policy applied consistently across layouts and API routes.",
+        "NextAuth handles email/password sign-in (bcrypt-hashed) plus optional Google and GitHub OAuth, added conditionally when their credentials are configured. Member and admin areas sit in their own route groups, and access is decided by one tested route-access policy function, enforced centrally in proxy.ts for every page and API route.",
     },
     {
       title: "Uploads and transactional email",
@@ -109,12 +109,12 @@ export const tyread: CaseStudyProject = {
   ],
   architecture: {
     description:
-      "Tyread is a single Next.js 16 application using the App Router throughout. Server Components and Route Handlers talk to PostgreSQL through Prisma; NextAuth manages sessions and OAuth; UploadThing and Resend get called from server-side code for uploads and email. Member and admin areas sit in their own route groups, and every request into a protected area is checked against one shared route-access policy function. There's no middleware or proxy file in the project at all; that logic lives in ordinary, testable server code instead.",
+      "Tyread is a single Next.js 16 application using the App Router throughout. Server Components and Route Handlers talk to PostgreSQL through Prisma; NextAuth manages sessions and OAuth; UploadThing and Resend get called from server-side code for uploads and email. Member and admin areas sit in their own route groups. Every request passes through proxy.ts, which reads the session token and checks it against one shared route-access policy function before the request reaches a page or API route. The decision itself lives in that plain, testable function; proxy.ts only applies it.",
     diagramKey: "tyread-architecture",
   },
   dataModel: {
     description:
-      "I sketched the entity relationships in DrawSQL before writing the Prisma schema, which now runs to more than 25 models grouped roughly into identity (users, accounts, sessions), catalogue (books, chapters, authors, genres), reading (shelves, progress, saved reading positions, highlights), community (clubs, threads, posts, follows, reviews) and moderation (reports, audit log, badges). The diagram below is a simplified regrouping of that schema for readability, not the original DrawSQL export.",
+      "I sketched the entity relationships in DrawSQL before writing the Prisma schema, which now runs to more than 30 models grouped roughly into identity (users, accounts, sessions), catalogue (books, chapters, authors, genres), reading (shelves, progress, saved reading positions, highlights), community (clubs, threads, posts, follows, reviews) and moderation (reports, audit log, badges). The diagram below is a simplified regrouping of that schema for readability, not the original DrawSQL export.",
     diagramKey: "tyread-data-model",
   },
   challenges: [
@@ -129,13 +129,13 @@ export const tyread: CaseStudyProject = {
         "Letting writers submit raw Markdown for chapters means the rendered output has to be treated as untrusted HTML. The chapter preview and the published output both go through react-markdown with rehype-raw and rehype-sanitize's default schema, so formatting is preserved but scripts and unsafe attributes get stripped before anything reaches another reader's browser.",
     },
     {
-      title: "Centralising route access without middleware",
+      title: "Centralising route access in one tested function",
       description:
-        "Instead of scattering auth checks across every admin and member page, I pulled the decision into one resolveRouteAccess function that every protected layout and route handler calls, and wrote a smoke test covering unauthenticated, non-admin and onboarding-redirect cases against it directly. It's a smaller surface to get right and test than middleware would've been. The trade-off is that it's a convention every new route has to follow on purpose, not something enforced automatically.",
+        "Instead of scattering auth checks across every admin and member page, I pulled the decision into one resolveRouteAccess function and enforce it centrally in proxy.ts, which runs on every request (apart from static assets) before any page or API route. Because the policy is a plain function that takes the path, sign-in state, role and onboarding status, I could write a smoke test covering unauthenticated, non-admin and onboarding-redirect cases against it directly, without spinning up a server. New routes are covered automatically. The trade-off is that a mistake in the policy affects the whole app at once, which is why it has its own dedicated smoke test.",
     },
   ],
   testing:
-    "Tyread uses Vitest across three layers: a single smoke-test file with 14 cases exercising the route-access policy directly, seven unit-test files validating each feature's Zod input schemas, and twelve integration-test files (clubs, moderation, search, reviews, social features, highlights) that run against a real, migrated PostgreSQL database, not mocks. All three layers, plus linting and the build itself, run through a `ci:verify` script in GitHub Actions against a Postgres 16 service container. There's no component or UI-level test coverage yet. Testing is concentrated on access control, input validation and cross-feature business logic.",
+    "Tyread uses Vitest across three layers: a single smoke-test file with 14 cases exercising the route-access policy directly, seven unit-test files covering Zod input schemas and role helpers, and twelve integration-test files (clubs, moderation, search, reviews, social features, highlights) that run against a real, migrated PostgreSQL database, not mocks. All three layers, plus linting and the build itself, run through a `ci:verify` script in GitHub Actions against a Postgres 16 service container. There's no component or UI-level test coverage yet. Testing is concentrated on access control, input validation and cross-feature business logic.",
   improvements: [
     "Populate genre tagging so catalogue browsing by genre actually works on the live site, not just in the schema.",
     "Add a discrete per-chapter publish/unpublish action instead of the current book-level publish flag.",

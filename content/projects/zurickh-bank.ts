@@ -142,7 +142,7 @@ export const zurickhBank: CaseStudyProject = {
     {
       title: "Catching an unbounded transaction amount",
       description:
-        "A real deposit, not seed data, once produced a multi-quintillion-pound balance in testing. The root cause: the deposit, withdrawal and transfer validators only ever enforced a minimum amount, never a maximum, so an oversized figure went straight into the stored balance with nothing to stop it. I added a shared maximum-amount ceiling enforced twice, once in the validator and again inside the controller itself, on the basis that a controller shouldn't assume a route's validator middleware is always correctly attached, plus a dedicated test proving the exact amount that caused the bug is now rejected.",
+        "A real deposit, not seed data, once produced a multi-quintillion balance (in naira, before the app switched to pounds) in testing. The root cause: the deposit, withdrawal and transfer validators only ever enforced a minimum amount, never a maximum, so an oversized figure went straight into the stored balance with nothing to stop it. I added a shared maximum-amount ceiling enforced twice, once in the validator and again inside the controller itself, on the basis that a controller shouldn't assume a route's validator middleware is always correctly attached, plus a dedicated test proving the exact amount that caused the bug is now rejected.",
     },
   ],
   testing:

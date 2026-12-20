@@ -31,19 +31,20 @@ export const kolsInvestment: CaseStudyProject = {
     "Node.js",
     "Express",
     "MongoDB (Mongoose)",
-    "Redis",
     "Jest",
     "Supertest",
+    "Vitest",
     "Alpha Vantage API",
+    "Finnhub API",
     "GitHub Actions",
     "Vercel",
   ],
   highlights: [
     { icon: "chart", label: "Portfolio reconciliation" },
-    { icon: "database", label: "Redis-cached market data" },
+    { icon: "database", label: "MongoDB-cached market data" },
     { icon: "lock", label: "JWT + session management" },
     { icon: "check", label: "Admin-reviewed deposits" },
-    { icon: "layers", label: "28 backend test files" },
+    { icon: "layers", label: "43 backend test files" },
   ],
   heroImage: {
     src: "/projects/kols-investment/dashboard.png",
@@ -70,7 +71,7 @@ export const kolsInvestment: CaseStudyProject = {
   problem:
     "Market data APIs are rate-limited and occasionally unavailable, and a portfolio's cash and holdings can drift out of sync with its transaction history if a write fails partway or a bug slips through. I wanted a project that treated both as first-class problems: caching and gracefully degrading market data instead of assuming it's always there, and building a reconciliation process that can catch and correct drift instead of trusting the stored portfolio state blindly.",
   role:
-    "I designed and built the backend API and the frontend client. That includes the JWT auth and session model, the portfolio and reconciliation logic, the Alpha-Vantage-backed market data layer with its Redis cache, the alerts and notifications system, the admin approval workflow for manual deposits/withdrawals, and the Jest/Supertest test suite.",
+    "I designed and built the backend API and the frontend client. That includes the JWT auth and session model, the portfolio and reconciliation logic, the Alpha Vantage and Finnhub market data layer with its MongoDB cache, the alerts and notifications system, the admin approval workflow for manual deposits/withdrawals, and the Jest/Supertest test suite.",
   keyFeatures: [
     {
       title: "Portfolio tracking with reconciliation",
@@ -78,14 +79,14 @@ export const kolsInvestment: CaseStudyProject = {
         "Buy/sell, a dashboard, returns and allocation analytics, benchmark comparison, and performance history over time. A separate reconciliation service replays a user's transaction history to recompute their expected cash and holdings, flags mismatches against the live portfolio record, and can auto-correct them.",
     },
     {
-      title: "Market data with a Redis cache and graceful fallback",
+      title: "Market data with a MongoDB cache and graceful fallback",
       description:
-        "Live quotes, symbol search and historical prices come from the Alpha Vantage API, cached through ioredis. The Redis client is wrapped so that if Redis is unavailable, calls no-op instead of failing the request, so market data degrades gracefully instead of taking the app down with it.",
+        "Live quotes come from Finnhub, falling back to Alpha Vantage, which also serves symbol search and daily history. Responses are cached in MongoDB, in a market_cache collection with a TTL index, so every serverless instance shares the same cache. Fresh entries are served without a provider call, and entries are kept past freshness so that when a provider fails the API can still answer with the last known data, flagged \"stale\": true.",
     },
     {
       title: "Price alerts and in-app notifications",
       description:
-        "Users set above/below price alerts on a symbol; a scheduled job checks them and creates an in-app notification when triggered, with email as a best-effort secondary channel. The check itself runs on a GitHub Actions cron job rather than Vercel's own scheduler, because the Hobby plan's Vercel Cron only allows a daily run. That's a real hosting constraint, not an oversight.",
+        "Users set above/below price alerts on a symbol; a scheduled job checks them and creates an in-app notification when triggered, with email as a best-effort secondary channel. The frequent checks run on a GitHub Actions schedule, with Vercel's daily cron as a backup, because the Hobby plan's Vercel Cron only allows a daily run. That's a real hosting constraint, not an oversight.",
     },
     {
       title: "Manual deposits and withdrawals with admin approval",
@@ -105,12 +106,12 @@ export const kolsInvestment: CaseStudyProject = {
     {
       title: "Partial OpenAPI documentation",
       description:
-        "A live OpenAPI spec at /api/v1/docs/openapi.json documents the core auth, portfolio and admin endpoints. It currently covers roughly half the real route surface (market and several portfolio routes aren't in it yet), so it's a useful reference, not a complete one.",
+        "A live OpenAPI spec at /api/v1/docs/openapi.json documents the login, admin, deposits/withdrawals and core trading endpoints, about half the routes. Market routes and most of auth and portfolio aren't in it yet, so it's a useful reference, not a complete one.",
     },
   ],
   architecture: {
     description:
-      "The frontend is a React/Redux Toolkit single-page app built with Vite. It talks to a separate Express REST API, deployed on Vercel as a serverless function, which reads and writes MongoDB through Mongoose, caches market data in Redis, and calls out to the Alpha Vantage API for prices. Scheduled work that a normal server would run through an internal cron (alert checks, a nightly demo-account reset) runs instead as GitHub Actions workflows calling secured internal endpoints, to get around the Hobby-plan Vercel Cron limit.",
+      "The frontend is a React/Redux Toolkit single-page app built with Vite. It talks to a separate Express REST API, deployed on Vercel as a serverless function, which reads and writes MongoDB through Mongoose, caches market data in a MongoDB market_cache collection shared by every serverless instance, and calls out to Finnhub and Alpha Vantage for prices. Scheduled work that a normal server would run through an internal cron (alert checks, a nightly demo-account reset) runs as GitHub Actions workflows calling secured internal endpoints, with Vercel's daily cron as a backup, to get around the Hobby-plan Vercel Cron limit.",
     diagramKey: "kols-architecture",
   },
   challenges: [
@@ -122,19 +123,17 @@ export const kolsInvestment: CaseStudyProject = {
     {
       title: "Running scheduled jobs on a cron-limited host",
       description:
-        "Vercel's Hobby plan only allows a daily cron trigger, which isn't frequent enough for price-alert checking. I moved the scheduling to GitHub Actions, which calls a secured internal API endpoint on its own schedule. That workaround also forced the free Alpha Vantage tier's rate limit (about 25 calls a day) to become an explicit design constraint on how often alerts can realistically be checked, instead of something I discovered the hard way in production.",
+        "Vercel's Hobby plan only allows a daily cron trigger, which isn't frequent enough for price-alert checking. I moved the frequent checks to GitHub Actions, which calls a secured internal API endpoint on its own schedule, and kept Vercel's daily cron as a backup. That workaround also forced the free Alpha Vantage tier's rate limit (about 25 calls a day) to become an explicit design constraint on how often alerts can realistically be checked, instead of something I discovered the hard way in production.",
     },
     {
-      title: "Degrading gracefully when Redis or the market API is unavailable",
+      title: "Degrading gracefully when a market-data provider is unavailable",
       description:
-        "Market data calls are wrapped so a Redis outage doesn't fail the request: cache reads and writes just no-op instead of throwing. There's also a demo-data fallback path for when live Alpha Vantage data isn't available at all, so the app stays usable through real third-party outages instead of erroring out.",
+        "Quotes go to Finnhub first and fall back to Alpha Vantage if Finnhub fails. If both fail, the API serves the last cached copy from MongoDB marked \"stale\": true (for quotes, only if it's under 15 minutes old), so the dashboard stays usable through a third-party outage. Trades and price alerts never act on a stale quote, and with no usable copy at all the API returns a 503 instead of inventing a price.",
     },
   ],
   testing:
-    "The backend test suite uses Jest, Supertest and mongodb-memory-server, with 28 test files organised by domain: auth and sessions, portfolio and trading (including dedicated reconciliation and manual deposit/withdrawal integration tests), market data, and alerts/analytics/admin/security. CI runs the full suite with mongodb-memory-server binaries cached between runs. The frontend's GitHub Actions workflows (ci.yml, deploy-pages.yml) run lint and build on every push, plus a secondary GitHub Pages deployment alongside the primary Vercel one. There's no frontend test suite yet.",
+    "The backend test suite uses Jest, Supertest and mongodb-memory-server, with 43 test files organised by domain: auth and sessions, portfolio and trading (including dedicated reconciliation and manual deposit/withdrawal integration tests), market data, and alerts/analytics/admin/security. CI runs the full suite with mongodb-memory-server binaries cached between runs. The frontend has a Vitest suite of 4 test files, and its GitHub Actions CI workflow runs lint, the tests and the build on every push.",
   improvements: [
-    "Add a visible demo/no-real-money disclaimer to the live frontend itself, and replace the current placeholder pricing tiers and testimonials with copy that's honest about the project being a portfolio demo, not a commercial product.",
     "Extend the OpenAPI spec to cover the remaining routes (registration, refresh-token, the rest of portfolio and all of market) so it's a complete reference instead of a partial one.",
-    "Add a frontend test suite alongside the existing lint/build CI checks.",
   ],
 };

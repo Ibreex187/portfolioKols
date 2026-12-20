@@ -87,11 +87,11 @@ body {
   --accent-foreground: #022c22;
 }
 
-[data-theme="light"] [data-accent="restaurant-admin-dashboard"] {
+[data-theme="light"] [data-accent="restaurant-ordering-app"] {
   --accent: #b91c1c;
   --accent-foreground: #ffffff;
 }
-[data-theme="dark"] [data-accent="restaurant-admin-dashboard"] {
+[data-theme="dark"] [data-accent="restaurant-ordering-app"] {
   --accent: #f87171;
   --accent-foreground: #2a0a0a;
 }

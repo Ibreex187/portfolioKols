@@ -106,10 +106,30 @@ export interface OtherProject {
   heroImage?: DiagramAsset;
 }
 
+/**
+ * A compact project card with no case-study page: coursework or work in
+ * progress. Shown above the case studies on /projects.
+ */
+export interface ShortProject {
+  slug: string;
+  name: string;
+  /** e.g. "MSc coursework" or "Personal project". */
+  context: string;
+  status?: "In progress";
+  description: string;
+  /** Verified results or facts, one per bullet. */
+  points?: string[];
+  techStack: string[];
+  /** Shown when there is deliberately no public repo (e.g. private coursework). */
+  linkNote?: string;
+  liveUrl?: string;
+  repoUrl?: string;
+}
+
 export interface Award {
   title: string;
   date: string;
-  description: string;
+  description?: string;
 }
 
 export interface Role {
@@ -128,13 +148,26 @@ export interface EducationEntry {
   qualification: string;
   startDate: string;
   endDate: string;
+  /** e.g. "In progress". */
+  status?: string;
+  /** Short clarification, e.g. that a course was training, not employment. */
+  note?: string;
+}
+
+export interface Certification {
+  title: string;
+  issuer: string;
+  date: string;
+  url: string;
 }
 
 export type SkillCategory =
   | "Languages"
-  | "Frontend"
-  | "Backend & Data"
-  | "Testing & Tools";
+  | "Fundamentals"
+  | "Frameworks"
+  | "Data and auth"
+  | "Testing and delivery"
+  | "AI";
 
 export interface SkillGroup {
   category: SkillCategory;

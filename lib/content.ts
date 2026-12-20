@@ -1,6 +1,11 @@
 import { caseStudyProjects } from "@/content/projects";
 import { otherProjects } from "@/content/projects/other-projects";
-import type { CaseStudyProject, OtherProject } from "@/lib/types";
+import { shortProjects } from "@/content/projects/short-projects";
+import type { CaseStudyProject, OtherProject, ShortProject } from "@/lib/types";
+
+export function getShortProjects(): ShortProject[] {
+  return shortProjects;
+}
 
 export function getCaseStudyProjects(): CaseStudyProject[] {
   return caseStudyProjects;

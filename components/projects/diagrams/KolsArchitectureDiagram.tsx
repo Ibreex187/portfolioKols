@@ -6,7 +6,7 @@ const MARKER = "arrow-kols-architecture";
 export function KolsArchitectureDiagram() {
   return (
     <DiagramFrame
-      title="Kols Investment architecture: React/Redux SPA to a serverless Express API, backed by MongoDB, a Redis cache and the Alpha Vantage market-data API, with GitHub Actions triggering scheduled internal jobs"
+      title="Kols Investment architecture: React/Redux SPA to a serverless Express API, backed by MongoDB (which also holds the market-data cache) and the Alpha Vantage and Finnhub market-data APIs, with GitHub Actions triggering scheduled internal jobs and Vercel's daily cron as a backup"
       markerId={MARKER}
       viewBox="0 0 820 260"
     >
@@ -29,36 +29,34 @@ export function KolsArchitectureDiagram() {
 
       <DiagramArrow x1={240} y1={52} x2={300} y2={52} markerId={MARKER} />
 
-      <DiagramBox x={20} y={160} width={170} height={64} label="MongoDB" />
       <DiagramBox
-        x={210}
+        x={20}
         y={160}
-        width={170}
+        width={230}
         height={64}
-        label="Redis"
-        sublabel="Market-data cache"
+        label="MongoDB"
+        sublabel="Data + market_cache (TTL)"
       />
       <DiagramBox
-        x={400}
+        x={280}
         y={160}
-        width={190}
+        width={240}
         height={64}
-        label="Alpha Vantage API"
+        label="Alpha Vantage / Finnhub"
         sublabel="Market data"
       />
       <DiagramBox
-        x={610}
+        x={550}
         y={160}
-        width={190}
+        width={250}
         height={64}
         label="GitHub Actions"
-        sublabel="Cron: alerts, demo reset"
+        sublabel="Alert checks (Vercel cron backup)"
       />
 
-      <DiagramArrow x1={380} y1={84} x2={105} y2={160} markerId={MARKER} />
-      <DiagramArrow x1={400} y1={84} x2={295} y2={160} markerId={MARKER} />
-      <DiagramArrow x1={440} y1={84} x2={495} y2={160} markerId={MARKER} />
-      <DiagramArrow x1={705} y1={160} x2={490} y2={84} markerId={MARKER} />
+      <DiagramArrow x1={380} y1={84} x2={135} y2={160} markerId={MARKER} />
+      <DiagramArrow x1={415} y1={84} x2={400} y2={160} markerId={MARKER} />
+      <DiagramArrow x1={675} y1={160} x2={490} y2={84} markerId={MARKER} />
     </DiagramFrame>
   );
 }
