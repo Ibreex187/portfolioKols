@@ -43,3 +43,27 @@ Other scripts: `npm run lint`, `npm run build`, `npm start`.
 | --- | --- | --- |
 | `RESEND_API_KEY` | Vercel and `.env.local` | Sends contact-form messages |
 | `NEXT_PUBLIC_SITE_URL` | Vercel (Production) | Canonical URL for metadata, OG images, sitemap and robots. Locally it falls back to `http://localhost:3000`. |
+| `DATABASE_URL` | Vercel and `.env.local` | Neon **pooled** connection string, used by the app at runtime (`lib/db.ts`). |
+| `DATABASE_URL_UNPOOLED` | Vercel and `.env.local` | Neon **direct** connection string, used only by `prisma migrate` (`prisma.config.ts`). |
+
+## Maintenance
+
+### `effect` override (temporary)
+
+`package.json` has `"overrides": { "effect": "3.22.6" }`. Prisma 7.10.1's CLI
+(`prisma` → `@prisma/config`) pins `effect@3.20.0`, which has a high-severity
+ReDoS advisory ([GHSA-7589-6fvf-x4pw](https://github.com/advisories/GHSA-7589-6fvf-x4pw)).
+It only runs inside Prisma CLI commands, which read our own `prisma.config.ts`,
+so it is not reachable from site traffic. The override is there to keep
+`npm audit` at zero. `npm audit fix --force` would downgrade Prisma to 6.x instead.
+
+**Remove the override** once a Prisma release depends on `effect` ≥ 3.22.0
+(check with `npm view @prisma/config@<version> dependencies`). After removing
+it, run `npm install`, `npm audit`, `npx prisma validate` and `npx prisma generate`.
+
+### Install-script approvals
+
+npm 11 only runs dependency install scripts listed under `allowScripts` in
+`package.json`. Entries are pinned to exact versions (`prisma@7.10.1`), so
+after upgrading Prisma or eslint's `unrs-resolver`, run `npm install-scripts ls`
+and approve the new versions with `npm install-scripts approve <pkg>`.

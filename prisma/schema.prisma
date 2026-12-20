@@ -1,0 +1,66 @@
+// Database schema for the admin CMS (Prisma 7).
+//
+// The connection URL is not set here: Prisma 7 reads it from prisma.config.ts
+// for CLI commands (migrate, studio), and the app connects at runtime through
+// the Neon driver adapter in lib/db.ts.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// One row per uploaded CV PDF. The file itself lives in the private Vercel
+// Blob store; this row records where it is and when it was made current.
+//
+// "Current CV" = the row with the latest activatedAt. Restoring an older
+// version sets its activatedAt to now(): a single-row update, so there is
+// never a moment with zero or two current rows, and history is never lost.
+model CvVersion {
+  id           String    @id @default(cuid())
+  /// Blob pathname (key) in the private store, e.g. "cv/2026-12-20T10-00-00Z-ab12.pdf".
+  blobPathname String    @unique
+  /// File name as uploaded, shown in the admin history list.
+  originalName String
+  sizeBytes    Int
+  /// SHA-256 of the file contents (hex), to spot duplicate uploads.
+  sha256       String    @db.Char(64)
+  /// GitHub login of the admin who uploaded it.
+  uploadedBy   String
+  createdAt    DateTime  @default(now())
+  /// Null until the version is made current; updated on restore.
+  activatedAt  DateTime?
+
+  @@index([activatedAt(sort: Desc)])
+}
+
+// One row per saved edit of the About page. The page renders the row with
+// the latest activatedAt; with no rows it falls back to content/about.ts.
+model AboutVersion {
+  id          String    @id @default(cuid())
+  /// About content, validated with the zod schema before it is written.
+  content     Json
+  /// GitHub login of the admin who saved it.
+  createdBy   String
+  createdAt   DateTime  @default(now())
+  activatedAt DateTime?
+
+  @@index([activatedAt(sort: Desc)])
+}
+
+// Fixed-window rate-limit counters, shared by every serverless instance.
+// key is e.g. "contact:<ip-hash>" or "admin-upload:<github-id>"; windowStart is
+// the start of the current window. A hit is one atomic upsert that increments
+// count. Expired rows are removed opportunistically (see lib/rate-limit.ts).
+model RateLimit {
+  key         String
+  windowStart DateTime
+  count       Int      @default(1)
+  expiresAt   DateTime
+
+  @@id([key, windowStart])
+  @@index([expiresAt])
+}
