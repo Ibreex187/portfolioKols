@@ -16,8 +16,12 @@ import type { AboutChapter } from "@/lib/types";
 
 export const ABOUT_CACHE_TAG = "about";
 
-/** Give up on the database after this long and render the fallback. */
-const DB_TIMEOUT_MS = 3000;
+/** Give up on the database after this long and render the fallback. Generous
+ *  on purpose: Neon's free tier cold-starts after being idle, and /about
+ *  normally regenerates in the background (ISR), so visitors are served the
+ *  cached page meanwhile and never wait for this. A short timeout during a
+ *  cold start would cache the content/about.ts fallback for up to an hour. */
+const DB_TIMEOUT_MS = 10_000;
 
 export type AboutSource = "database" | "fallback";
 

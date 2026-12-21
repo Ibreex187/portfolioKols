@@ -20,6 +20,11 @@ export default async function AdminHomePage() {
             Edit the About page
           </Link>
         </li>
+        <li>
+          <Link href="/admin/cv" className="text-accent underline underline-offset-2">
+            Manage the CV
+          </Link>
+        </li>
       </ul>
     </div>
   );

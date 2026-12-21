@@ -25,7 +25,7 @@ All site copy lives in typed data files, so most updates never touch a component
 | `content/projects/*.ts` | One file per full case study, listed in `index.ts` |
 | `content/projects/other-projects.ts` | Smaller projects |
 | `lib/types.ts` | Types every content file must satisfy |
-| `public/cv.pdf` | The downloadable CV |
+| `public/cv-fallback.pdf` | Fallback CV, served by `/cv.pdf` only when no version is live (or the database or Blob is unavailable). The live CV is managed at `/admin/cv`. |
 
 ## Running it
 
@@ -50,8 +50,22 @@ a redeploy.
 - **About** (`/admin/about`): every save is a new version in `AboutVersion` and
   goes live at once; any earlier version can be restored. The public `/about`
   page is static and refreshed on demand (`updateTag("about")`). It falls back
-  to `content/about.ts` if the database is not configured, unreachable (3 s
-  timeout) or empty.
+  to `content/about.ts` if the database is not configured, unreachable (10 s
+  timeout, to ride out Neon cold starts) or empty.
+- **CV** (`/admin/cv`): PDFs are uploaded from the browser straight to a
+  **private** Vercel Blob store (max 5 MB). The server then checks the stored
+  file (PDF content type, size, `%PDF-` header, SHA-256 not already uploaded)
+  and records a `CvVersion`; a file that fails is deleted. A new upload is not
+  live until you choose **Make live**. Each version can be previewed (admin
+  only), and versions that aren't live can be deleted.
+- **`/cv.pdf`**: the one public CV URL, used by every "Download CV" link. It
+  streams the live version from Blob, never exposing the Blob URL, or
+  `public/cv-fallback.pdf` if there is none. Vercel's CDN caches it under the
+  `cv` tag (no Blob operation per download), and **Make live** purges that tag.
+- **Daily cleanup** (`/api/cron/cleanup`, `vercel.json`, 04:00 UTC hour):
+  deletes expired rate-limit rows. Vercel calls it with `CRON_SECRET`; anyone
+  else gets 401. Hobby allows one run per day, at some point within the
+  scheduled hour.
 - **Rate limits** (Postgres `RateLimit` table, `lib/rate-limit.ts`): admin writes
   are limited to 20 per 10 minutes and are refused if the database check fails.
   The contact form is limited to 3 per 10 minutes per IP and falls back to an
@@ -68,6 +82,8 @@ a redeploy.
 | `DATABASE_URL_UNPOOLED` | Vercel (Production, set by the Neon integration) and `.env.local` (`dev` branch) | Neon **direct** connection string, used only by `prisma migrate` (`prisma.config.ts`). |
 | `AUTH_SECRET` | Vercel (Production) and `.env.local` | Encrypts the admin session cookie. Use a different value in each place. |
 | `AUTH_GITHUB_ID` / `AUTH_GITHUB_SECRET` | Vercel (Production) and `.env.local` | GitHub OAuth app credentials: the **production** app on Vercel, the **local** app in `.env.local`. |
+| `BLOB_READ_WRITE_TOKEN` | Vercel (Production: **production** store) and `.env.local` (**development** store) | Read-write token of the private Blob store holding CV PDFs. Needed to sign client uploads and to read and delete blobs. |
+| `CRON_SECRET` | Vercel (Production) | Random string (≥ 16 characters). Vercel sends it to `/api/cron/cleanup` as `Authorization: Bearer …`. Locally only needed to call the route by hand. |
 | `ADMIN_GITHUB_ID` | Vercel (Production) and `.env.local` | Numeric GitHub user ID of the only account allowed into `/admin`. It also has to match the login in `lib/admin/allowlist.ts`. If unset, nobody can sign in. |
 
 ## Database (Neon)
