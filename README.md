@@ -17,7 +17,7 @@ All site copy lives in typed data files, so most updates never touch a component
 | Path | What it holds |
 | --- | --- |
 | `content/site-config.ts` | Name, headline, tagline, links, CV path, site URL |
-| `content/about.ts` | About page chapters |
+| `content/about.ts` | About page chapters: the fallback. The live version is edited at `/admin/about` and stored in Postgres. |
 | `content/experience.ts` | Work history |
 | `content/education.ts` | Degrees, training and certifications |
 | `content/skills.ts` | Skill groups |
@@ -36,6 +36,27 @@ npm run dev                  # http://localhost:3000
 ```
 
 Other scripts: `npm run lint`, `npm run build`, `npm start`.
+
+To test a production build locally (`npm run build && npm start`), also set
+`AUTH_TRUST_HOST=true` for that shell. Auth.js trusts the host automatically
+in development and on Vercel, but not under `next start` on your machine,
+where admin sign-in would otherwise fail with `UntrustedHost`.
+
+## Admin
+
+`/admin` (GitHub sign-in, one allowlisted account) edits site content without
+a redeploy.
+
+- **About** (`/admin/about`): every save is a new version in `AboutVersion` and
+  goes live at once; any earlier version can be restored. The public `/about`
+  page is static and refreshed on demand (`updateTag("about")`). It falls back
+  to `content/about.ts` if the database is not configured, unreachable (3 s
+  timeout) or empty.
+- **Rate limits** (Postgres `RateLimit` table, `lib/rate-limit.ts`): admin writes
+  are limited to 20 per 10 minutes and are refused if the database check fails.
+  The contact form is limited to 3 per 10 minutes per IP and falls back to an
+  in-memory limiter if the database is unavailable. IPs are stored only as an
+  HMAC keyed from `AUTH_SECRET`.
 
 ## Environment variables
 

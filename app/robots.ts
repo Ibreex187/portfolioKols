@@ -3,9 +3,10 @@ import { siteConfig } from "@/content/site-config";
 
 export default function robots(): MetadataRoute.Robots {
   return {
-    // The admin area and API routes are never meant for search engines.
-    // Admin pages also send noindex (app/admin/layout.tsx, next.config.ts).
-    rules: { userAgent: "*", allow: "/", disallow: ["/admin", "/api/"] },
+    // /admin is deliberately NOT disallowed: crawlers must be able to fetch it
+    // to see its noindex (meta tag in app/admin/layout.tsx, X-Robots-Tag header
+    // in next.config.ts), and listing it here would advertise the path.
+    rules: { userAgent: "*", allow: "/", disallow: ["/api/"] },
     sitemap: `${siteConfig.siteUrl}/sitemap.xml`,
   };
 }

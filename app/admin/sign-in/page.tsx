@@ -34,7 +34,7 @@ export default async function AdminSignInPage({
       {message && (
         <p
           role="alert"
-          className="rounded-md border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-foreground"
+          className="text-sm text-red-600 dark:text-red-400"
         >
           {message}
         </p>

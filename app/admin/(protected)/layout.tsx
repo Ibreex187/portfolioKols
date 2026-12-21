@@ -12,7 +12,7 @@ export default async function ProtectedAdminLayout({
 
   return (
     <div className="flex flex-col gap-8">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-foreground/10 pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-4">
         <p className="text-sm text-foreground/70">
           Signed in as <span className="font-medium text-foreground">@{admin.githubLogin}</span>
         </p>

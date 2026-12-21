@@ -2,7 +2,7 @@
 
 import { headers } from "next/headers";
 import { contactFormSchema, type ContactFormState } from "@/lib/validation";
-import { isRateLimited } from "@/lib/rate-limit";
+import { checkContactRateLimit } from "@/lib/rate-limit";
 import { sendContactEmail } from "@/lib/email";
 
 export async function submitContactForm(
@@ -20,7 +20,9 @@ export async function submitContactForm(
   const ip =
     headersList.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
 
-  if (isRateLimited(ip)) {
+  // Fails open: a database problem falls back to the in-memory limiter.
+  const { allowed } = await checkContactRateLimit(ip);
+  if (!allowed) {
     return {
       status: "error",
       message: "Too many messages sent from this connection. Please try again later.",
