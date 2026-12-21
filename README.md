@@ -35,7 +35,32 @@ cp .env.example .env.local   # add RESEND_API_KEY to test the contact form
 npm run dev                  # http://localhost:3000
 ```
 
-Other scripts: `npm run lint`, `npm run build`, `npm start`.
+Other scripts: `npm run lint`, `npm run typecheck`, `npm run build`, `npm start`.
+
+### Tests
+
+```bash
+npm test             # run all tests once (Vitest)
+npm run test:watch   # re-run on save
+npx vitest run tests/lib/cv/pdf.test.ts   # one file
+```
+
+Tests live in `tests/`, mirroring the source paths (`tests/lib/…`, `tests/app/…`).
+They are unit tests: no network, database or Blob access. `tests/setup.ts`
+replaces `server-only` with an empty module, makes any call to `@vercel/blob`
+fail, and clears database, Blob and auth variables from the environment.
+Tests that need the database, Blob storage or the session mock `@/lib/db`,
+`@/lib/cv/storage` or `@/auth` with `vi.mock`, so no `.env.local` is needed.
+
+### CI
+
+`.github/workflows/ci.yml` runs on every push and pull request, on Node 26 with
+read-only repository permissions and no secrets: `npm ci` (whose `postinstall`
+runs `prisma generate`, which needs no database URL), then lint, typecheck,
+test and build. The install step fails if npm reports a dependency install
+script that `allowScripts` doesn't cover (see Maintenance). Actions are pinned
+to full commit SHAs, with the version in a comment; to update one, look up the
+new release's commit SHA and change both.
 
 To test a production build locally (`npm run build && npm start`), also set
 `AUTH_TRUST_HOST=true` for that shell. Auth.js trusts the host automatically
@@ -140,3 +165,5 @@ npm 11 only runs dependency install scripts listed under `allowScripts` in
 `package.json`. Entries are pinned to exact versions (`prisma@7.10.1`), so
 after upgrading Prisma or eslint's `unrs-resolver`, run `npm install-scripts ls`
 and approve the new versions with `npm install-scripts approve <pkg>`.
+Otherwise `npm ci` warns that they are "not yet covered by allowScripts", and
+CI fails on that warning.

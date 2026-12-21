@@ -1,0 +1,60 @@
+# Lint, typecheck, test and build on every push and pull request.
+# Needs no secrets: tests mock the database, Blob and auth; `prisma generate`
+# needs no database URL; and the build falls back to the committed content.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.x
+          cache: npm
+
+      - name: Versions
+        run: node --version && npm --version
+
+      # postinstall runs `prisma generate`, which needs no DATABASE_URL.
+      # Install scripts run only for the packages approved in package.json's
+      # allowScripts; fail if npm reports one that isn't covered, so a new
+      # dependency with an install script gets a deliberate review.
+      - name: Install (npm ci)
+        shell: bash
+        run: |
+          npm ci 2>&1 | tee npm-ci.log
+          if grep -q "not yet covered by allowScripts" npm-ci.log; then
+            echo "::error::A dependency has install scripts not covered by allowScripts in package.json."
+            exit 1
+          fi
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Test
+        run: npm test
+
+      - name: Build
+        run: npm run build
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"

@@ -23,6 +23,7 @@ export function cvPathnameForFile(fileName: string): string {
     .replace(/\.pdf$/i, "")
     .normalize("NFKD")
     .replace(/[^A-Za-z0-9._-]+/g, "-")
+    .replace(/\.{2,}/g, ".") // ".." is never valid (see isValidCvPathname)
     .replace(/^[^A-Za-z0-9]+/, "")
     .replace(/-+/g, "-")
     .slice(0, 80);

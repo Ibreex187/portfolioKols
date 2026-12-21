@@ -49,7 +49,7 @@ const REDACTIONS: [RegExp, string][] = [
 const COMPRESSED_IPV6 = /(?:\b[0-9a-f]{1,4}(?::[0-9a-f]{1,4})*)?::(?:[0-9a-f]{1,4}(?::[0-9a-f]{1,4})*\b)?/gi;
 
 /** Removes secrets, credentials and IP addresses from a string. */
-export function redact(text: string, env: NodeJS.ProcessEnv = process.env): string {
+export function redact(text: string, env: Partial<Record<string, string>> = process.env): string {
   let out = text;
   // Exact values first, so a secret is caught even if no pattern matches it.
   // Very short values are skipped: replacing "1" everywhere would wreck the line.
