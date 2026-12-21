@@ -24,27 +24,32 @@ export interface KeyFeature {
   description: string;
 }
 
-export type IconKey =
-  | "shield"
-  | "bolt"
-  | "lock"
-  | "chart"
-  | "book"
-  | "database"
-  | "check"
-  | "layers"
-  | "users"
-  | "briefcase"
-  | "graduationCap"
-  | "trophy"
-  | "code"
-  | "layout"
-  | "flask"
-  | "mapPin"
-  | "laptop"
-  | "mail"
-  | "linkedin"
-  | "github";
+/** Every icon in components/icons.tsx. A runtime list (not just a type) so
+ *  the admin About form can offer it and zod can validate against it. */
+export const ICON_KEYS = [
+  "shield",
+  "bolt",
+  "lock",
+  "chart",
+  "book",
+  "database",
+  "check",
+  "layers",
+  "users",
+  "briefcase",
+  "graduationCap",
+  "trophy",
+  "code",
+  "layout",
+  "flask",
+  "mapPin",
+  "laptop",
+  "mail",
+  "linkedin",
+  "github",
+] as const;
+
+export type IconKey = (typeof ICON_KEYS)[number];
 
 export interface Highlight {
   icon: IconKey;

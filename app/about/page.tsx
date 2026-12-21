@@ -4,14 +4,24 @@ import { Card } from "@/components/ui/Card";
 import { IconBadge } from "@/components/ui/IconBadge";
 import { Reveal } from "@/components/ui/Reveal";
 import { siteConfig } from "@/content/site-config";
-import { aboutChapters } from "@/content/about";
+import { getPublicAbout } from "@/lib/about/current";
 
 export const metadata: Metadata = {
   title: "About",
   description: `About ${siteConfig.name}.`,
 };
 
-export default function AboutPage() {
+// The page is prerendered and served statically. It is refreshed on demand
+// when the admin saves or restores a version (updateTag("about")). This hourly
+// revalidation is only a safety net: if the database was unreachable when the
+// page was last rendered (so it showed content/about.ts), it retries within
+// the hour without needing a redeploy.
+export const revalidate = 3600;
+
+export default async function AboutPage() {
+  // Never throws: falls back to content/about.ts (see lib/about/current.ts).
+  const { chapters: aboutChapters } = await getPublicAbout();
+
   return (
     <Container className="py-12">
       <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
@@ -24,8 +34,9 @@ export default function AboutPage() {
       </p>
 
       <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2">
-        {aboutChapters.map((chapter) => (
-          <Reveal key={chapter.title}>
+        {/* Index key: admin-edited titles aren't guaranteed to be unique. */}
+        {aboutChapters.map((chapter, i) => (
+          <Reveal key={i}>
             <Card className="h-full">
               <IconBadge icon={chapter.icon} />
               <h2 className="mt-4 text-lg font-semibold text-foreground">

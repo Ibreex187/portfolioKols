@@ -33,10 +33,16 @@ export default function PrivacyPage() {
         </p>
         <p>
           To deter spam, submissions are checked against a hidden honeypot
-          field and a simple rate limit based on your connection&rsquo;s IP
-          address at the moment of submission. That IP address is held
-          briefly in server memory for this purpose and is not logged or
-          stored.
+          field and a limit of three messages per ten minutes from the same
+          connection. To enforce that limit, the site stores a keyed,
+          one-way hash of your IP address (never the address itself) in its
+          database, together with a counter. These records are deleted once
+          the ten-minute window has passed, and at the latest within a day.
+          If the database is unavailable, the check uses the server&rsquo;s
+          memory for that moment instead and nothing is stored. The
+          site&rsquo;s own code doesn&rsquo;t log your IP address, although
+          the hosting provider (Vercel) may keep its own standard request
+          logs.
         </p>
         <p>
           If you have any questions about this, email me at{" "}
