@@ -7,8 +7,10 @@ import { listCvHistory, type CvHistoryEntry } from "@/lib/admin/cv";
 import { formatBytes } from "@/lib/cv/pdf";
 import { isBlobConfigured } from "@/lib/cv/storage";
 import { isDatabaseConfigured } from "@/lib/db";
+import { AdminStatusProvider } from "@/components/admin/AdminStatus";
 import { CvUploader } from "@/components/admin/CvUploader";
 import { CvVersionActions } from "@/components/admin/CvVersionActions";
+import { describeError } from "@/lib/log";
 
 export const metadata: Metadata = { title: "CV" };
 
@@ -51,7 +53,7 @@ export default async function AdminCvPage() {
   try {
     history = await listCvHistory();
   } catch (error) {
-    console.error("[admin/cv] Database read failed.", error);
+    console.error("[admin/cv] Database read failed.", describeError(error));
     return (
       <div className="flex flex-col gap-4">
         <Heading />
@@ -78,44 +80,46 @@ export default async function AdminCvPage() {
         </p>
       </div>
 
-      <CvUploader />
+      <AdminStatusProvider>
+        <CvUploader />
 
-      <section aria-labelledby="cv-history-heading" className="flex flex-col gap-4">
-        <h2 id="cv-history-heading" className="text-xl font-semibold text-foreground">
-          History
-        </h2>
-        {history.length === 0 ? (
-          <p className="text-muted-foreground">No versions uploaded yet.</p>
-        ) : (
-          <ul className="flex flex-col divide-y divide-border rounded-md border border-border">
-            {history.map((version) => (
-              <li key={version.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-                <div className="text-sm">
-                  <p className="font-medium text-foreground">{version.originalName}</p>
-                  <p className="text-muted-foreground">
-                    {formatBytes(version.sizeBytes)} · uploaded {dateFormat.format(version.createdAt)} by @
-                    {version.uploadedBy}
-                    {version.activatedAt && !version.isLive && ` · last live ${dateFormat.format(version.activatedAt)}`}
-                  </p>
-                  <a
-                    href={`/admin/cv/${version.id}/preview`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-accent underline underline-offset-2"
-                  >
-                    Preview
-                  </a>
-                </div>
-                {version.isLive ? (
-                  <span className="rounded-md bg-muted px-3 py-1.5 text-sm font-medium text-foreground">Live</span>
-                ) : (
-                  <CvVersionActions id={version.id} name={version.originalName} />
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+        <section aria-labelledby="cv-history-heading" className="flex flex-col gap-4">
+          <h2 id="cv-history-heading" className="text-xl font-semibold text-foreground">
+            History
+          </h2>
+          {history.length === 0 ? (
+            <p className="text-muted-foreground">No versions uploaded yet.</p>
+          ) : (
+            <ul className="flex flex-col divide-y divide-border rounded-md border border-border">
+              {history.map((version) => (
+                <li key={version.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+                  <div className="text-sm">
+                    <p className="font-medium text-foreground">{version.originalName}</p>
+                    <p className="text-muted-foreground">
+                      {formatBytes(version.sizeBytes)} · uploaded {dateFormat.format(version.createdAt)} by @
+                      {version.uploadedBy}
+                      {version.activatedAt && !version.isLive && ` · last live ${dateFormat.format(version.activatedAt)}`}
+                    </p>
+                    <a
+                      href={`/admin/cv/${version.id}/preview`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-accent underline underline-offset-2"
+                    >
+                      Preview
+                    </a>
+                  </div>
+                  {version.isLive ? (
+                    <span className="rounded-md bg-muted px-3 py-1.5 text-sm font-medium text-foreground">Live</span>
+                  ) : (
+                    <CvVersionActions id={version.id} name={version.originalName} />
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </AdminStatusProvider>
     </div>
   );
 }

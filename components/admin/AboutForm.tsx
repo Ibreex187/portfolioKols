@@ -8,8 +8,10 @@
 // uncontrolled, so without it a Restore would leave the old text in the form
 // and the next Save would undo the restore. When the live version changes,
 // the form remounts with the live content and drops the old message.
+// Success messages are shown in the page's status area (AdminStatus).
 import { useActionState } from "react";
 import { saveAbout, type SaveAboutState } from "@/app/admin/(protected)/about/actions";
+import { useAdminStatus } from "@/components/admin/AdminStatus";
 import { ABOUT_BODY_MAX, ABOUT_TITLE_MAX } from "@/lib/about/schema";
 import { ICON_KEYS, type AboutChapter } from "@/lib/types";
 
@@ -24,16 +26,23 @@ export function AboutForm({
   initial: AboutChapter[];
   versionId: string | null;
 }) {
-  const [state, formAction, pending] = useActionState<SaveAboutState, FormData>(saveAbout, {
-    status: "idle",
-    submission: 0,
-  });
+  const report = useAdminStatus();
+  const [state, formAction, pending] = useActionState<SaveAboutState, FormData>(
+    async (prev, formData) => {
+      const result = await saveAbout(prev, formData);
+      // Success goes to the page's status area: a save changes the live
+      // version, which remounts this form. Errors stay here, by the fields.
+      if (result.status === "success") report(result);
+      return result;
+    },
+    { status: "idle", submission: 0 },
+  );
   // Only trust the last submission's state if it belongs to the live version.
   const current = state.submission > 0 && state.versionId === versionId;
   const chapters = (current && state.values) || initial;
   const errors = (current && state.fieldErrors) || {};
   // A refused stale save is the one message shown against a newer version.
-  const message = current || state.conflict ? state.message : undefined;
+  const message = state.status === "error" && (current || state.conflict) ? state.message : undefined;
 
   return (
     <form
@@ -119,14 +128,7 @@ export function AboutForm({
       })}
 
       {message && (
-        <p
-          role={state.status === "error" ? "alert" : "status"}
-          className={
-            state.status === "error"
-              ? "text-sm text-red-600 dark:text-red-400"
-              : "rounded-md border border-border bg-muted px-4 py-3 text-sm text-foreground"
-          }
-        >
+        <p role="alert" className="text-sm text-red-600 dark:text-red-400">
           {message}
         </p>
       )}

@@ -15,6 +15,7 @@ import { requireAdminApi } from "@/lib/admin/auth";
 import { CV_CONTENT_TYPE, CV_MAX_BYTES, isValidCvPathname } from "@/lib/cv/pdf";
 import { isBlobConfigured } from "@/lib/cv/storage";
 import { checkAdminRateLimit } from "@/lib/rate-limit";
+import { describeError } from "@/lib/log";
 
 export const dynamic = "force-dynamic";
 
@@ -60,7 +61,7 @@ export async function POST(request: Request): Promise<Response> {
     });
     return Response.json(result, { headers: NO_STORE });
   } catch (error) {
-    console.error("[admin/cv/upload] Token request rejected.", error);
+    console.error("[admin/cv/upload] Token request rejected.", describeError(error));
     return fail(400, "Upload refused.");
   }
 }

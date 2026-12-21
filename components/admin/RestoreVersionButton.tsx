@@ -1,16 +1,24 @@
 "use client";
-// One Restore button per history row, with its own result message.
+// One Restore button per history row. The result goes to the page's status
+// area (AdminStatus): a successful restore turns this row into the Live row,
+// which would remove a message rendered here.
 import { useActionState } from "react";
 import { restoreAbout, type RestoreAboutState } from "@/app/admin/(protected)/about/actions";
+import { useAdminStatus } from "@/components/admin/AdminStatus";
 
 export function RestoreVersionButton({ id }: { id: string }) {
-  const [state, formAction, pending] = useActionState<RestoreAboutState, FormData>(
-    restoreAbout,
+  const report = useAdminStatus();
+  const [, formAction, pending] = useActionState<RestoreAboutState, FormData>(
+    async (prev, formData) => {
+      const result = await restoreAbout(prev, formData);
+      report(result);
+      return result;
+    },
     { status: "idle" },
   );
 
   return (
-    <form action={formAction} className="flex flex-wrap items-center gap-3">
+    <form action={formAction}>
       <input type="hidden" name="id" value={id} />
       <button
         type="submit"
@@ -19,18 +27,6 @@ export function RestoreVersionButton({ id }: { id: string }) {
       >
         {pending ? "Restoring…" : "Restore"}
       </button>
-      {state.message && (
-        <span
-          role={state.status === "error" ? "alert" : "status"}
-          className={
-            state.status === "error"
-              ? "text-sm text-red-600 dark:text-red-400"
-              : "text-sm text-muted-foreground"
-          }
-        >
-          {state.message}
-        </span>
-      )}
     </form>
   );
 }

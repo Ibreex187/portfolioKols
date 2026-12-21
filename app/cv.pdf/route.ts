@@ -18,6 +18,7 @@ import { isDatabaseConfigured } from "@/lib/db";
 import { CV_CDN_TAG, findLiveCvRow } from "@/lib/cv/live";
 import { CV_CONTENT_TYPE, CV_DOWNLOAD_FILENAME } from "@/lib/cv/pdf";
 import { isBlobConfigured, readCvBlob } from "@/lib/cv/storage";
+import { describeError } from "@/lib/log";
 
 // Never prerendered or cached by Next itself: caching happens at the CDN, from
 // the headers below.
@@ -64,7 +65,7 @@ async function serveFallback(request: Request, healthy: boolean): Promise<Respon
     return new Response(new Uint8Array(bytes), { headers: pdfHeaders(healthy ? ONE_YEAR : 60) });
   } catch (error) {
     // Last resort: the static file, served directly from public/.
-    console.error("[cv.pdf] Could not read the bundled fallback PDF.", error);
+    console.error("[cv.pdf] Could not read the bundled fallback PDF.", describeError(error));
     return Response.redirect(new URL("/cv-fallback.pdf", request.url), 307);
   }
 }
@@ -100,7 +101,7 @@ export async function GET(request: Request): Promise<Response> {
     headers.set("Content-Length", String(blob.size));
     return new Response(blob.stream, { headers });
   } catch (error) {
-    console.error("[cv.pdf] Serving the live CV failed; serving fallback.", error);
+    console.error("[cv.pdf] Serving the live CV failed; serving fallback.", describeError(error));
     return fallback(false);
   }
 }

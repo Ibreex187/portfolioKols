@@ -13,6 +13,7 @@ import { ABOUT_CACHE_TAG } from "@/lib/about/current";
 import { parseAboutFormData, type AboutFieldErrors } from "@/lib/about/schema";
 import { checkAdminRateLimit } from "@/lib/rate-limit";
 import type { AboutChapter } from "@/lib/types";
+import { describeError } from "@/lib/log";
 
 export type SaveAboutState = {
   status: "idle" | "success" | "error";
@@ -101,7 +102,7 @@ export async function saveAbout(
     }
     newVersionId = await createAboutVersion(parsed.chapters);
   } catch (error) {
-    console.error("[admin/about] Save failed.", error);
+    console.error("[admin/about] Save failed.", describeError(error));
     return errorState("Couldn't save: the database didn't respond. Nothing was changed.");
   }
 
@@ -138,7 +139,7 @@ export async function restoreAbout(
   try {
     outcome = await restoreAboutVersion(id);
   } catch (error) {
-    console.error("[admin/about] Restore failed.", error);
+    console.error("[admin/about] Restore failed.", describeError(error));
     return { status: "error", message: "Couldn't restore: the database didn't respond." };
   }
 

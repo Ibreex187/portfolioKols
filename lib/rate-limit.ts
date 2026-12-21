@@ -14,6 +14,7 @@
 import "server-only";
 import { createHmac } from "node:crypto";
 import { getDb, isDatabaseConfigured } from "@/lib/db";
+import { describeError } from "@/lib/log";
 
 export type RateLimitRule = { limit: number; windowMs: number };
 
@@ -53,7 +54,7 @@ async function hitDatabase(key: string, rule: RateLimitRule, now: number): Promi
   // failure must not affect the decision, so errors are only logged.
   await db.rateLimit
     .deleteMany({ where: { expiresAt: { lt: new Date(now) } } })
-    .catch((error: unknown) => console.error("[rate-limit] Cleanup failed.", error));
+    .catch((error: unknown) => console.error("[rate-limit] Cleanup failed.", describeError(error)));
 
   const count = Number(rows[0]?.count);
   if (!Number.isFinite(count)) throw new Error("RateLimit upsert returned no count");
@@ -94,7 +95,7 @@ export async function checkRateLimit(
       const count = await hitDatabase(key, rule, now);
       return { allowed: count <= rule.limit, source: "database" };
     } catch (error) {
-      console.error(`[rate-limit] Database check failed (${policy}).`, error);
+      console.error(`[rate-limit] Database check failed (${policy}).`, describeError(error));
     }
   } else if (policy === "fail-open") {
     console.warn("[rate-limit] DATABASE_URL not set; using the in-memory limiter.");

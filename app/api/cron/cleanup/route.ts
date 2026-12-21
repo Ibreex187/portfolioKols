@@ -9,6 +9,7 @@
 // run more than once.
 import { timingSafeEqual } from "node:crypto";
 import { getDb, isDatabaseConfigured } from "@/lib/db";
+import { describeError } from "@/lib/log";
 
 export const dynamic = "force-dynamic";
 
@@ -33,7 +34,7 @@ export async function GET(request: Request): Promise<Response> {
     });
     return Response.json({ ok: true, deletedRateLimitRows: count }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
-    console.error("[cron/cleanup] Failed.", error);
+    console.error("[cron/cleanup] Failed.", describeError(error));
     return Response.json({ ok: false }, { status: 500, headers: { "Cache-Control": "no-store" } });
   }
 }

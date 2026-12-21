@@ -16,6 +16,7 @@ import {
 } from "@/lib/cv/pdf";
 import { deleteCvBlob, deleteCvBlobQuietly, readCvBlob, sha256Hex } from "@/lib/cv/storage";
 import { checkAdminRateLimit } from "@/lib/rate-limit";
+import { describeError } from "@/lib/log";
 
 export type CvActionState = { status: "idle" | "success" | "error"; message?: string };
 
@@ -123,13 +124,13 @@ export async function registerCvUpload(input: {
       } catch (error) {
         // reject() re-checks first. After a database error the transaction is
         // aborted, the re-check fails, and nothing is deleted.
-        console.error("[admin/cv] Checking an upload failed.", error);
+        console.error("[admin/cv] Checking an upload failed.", describeError(error));
         return reject("Something went wrong checking the upload. Please try again.");
       }
     });
   } catch (error) {
     // The lock, the first lookup or the commit failed: nothing was deleted.
-    console.error("[admin/cv] Registering an upload failed before it could be checked.", error);
+    console.error("[admin/cv] Registering an upload failed before it could be checked.", describeError(error));
     return {
       status: "error",
       message: "Couldn't check the upload right now (database unavailable). Nothing was deleted; please try again.",
@@ -152,7 +153,7 @@ export async function makeCvLive(_prev: CvActionState, formData: FormData): Prom
   try {
     outcome = await makeCvVersionLive(id);
   } catch (error) {
-    console.error("[admin/cv] Make live failed.", error);
+    console.error("[admin/cv] Make live failed.", describeError(error));
     return { status: "error", message: "Couldn't make this version live: the database didn't respond." };
   }
   if (outcome === "not-found") return { status: "error", message: "That version no longer exists." };
@@ -175,7 +176,7 @@ export async function deleteCv(_prev: CvActionState, formData: FormData): Promis
   try {
     outcome = await deleteCvVersionRow(id);
   } catch (error) {
-    console.error("[admin/cv] Delete failed.", error);
+    console.error("[admin/cv] Delete failed.", describeError(error));
     return { status: "error", message: "Couldn't delete: the database didn't respond. Nothing was deleted." };
   }
   if (outcome.status === "not-found") return { status: "error", message: "That version no longer exists." };
@@ -187,7 +188,7 @@ export async function deleteCv(_prev: CvActionState, formData: FormData): Promis
   try {
     await deleteCvBlob(outcome.blobPathname);
   } catch (error) {
-    console.error(`[admin/cv] Row deleted but blob ${outcome.blobPathname} remains.`, error);
+    console.error(`[admin/cv] Row deleted but blob ${outcome.blobPathname} remains.`, describeError(error));
     revalidatePath("/admin/cv");
     return {
       status: "success",

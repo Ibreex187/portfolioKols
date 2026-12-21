@@ -11,6 +11,7 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import { del, get } from "@vercel/blob";
+import { describeError } from "@/lib/log";
 
 export function isBlobConfigured(): boolean {
   return Boolean(process.env.BLOB_READ_WRITE_TOKEN);
@@ -54,7 +55,7 @@ export async function deleteCvBlobQuietly(pathname: string): Promise<void> {
   try {
     await deleteCvBlob(pathname);
   } catch (error) {
-    console.error(`[cv] Could not delete blob ${pathname}; it is now orphaned.`, error);
+    console.error(`[cv] Could not delete blob ${pathname}; it is now orphaned.`, describeError(error));
   }
 }
 

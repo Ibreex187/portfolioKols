@@ -6,6 +6,7 @@ import { requireAdminApi } from "@/lib/admin/auth";
 import { getCvVersion } from "@/lib/admin/cv";
 import { CV_CONTENT_TYPE } from "@/lib/cv/pdf";
 import { readCvBlob } from "@/lib/cv/storage";
+import { describeError } from "@/lib/log";
 
 export const dynamic = "force-dynamic";
 
@@ -38,7 +39,7 @@ export async function GET(
       },
     });
   } catch (error) {
-    console.error("[admin/cv/preview] Failed.", error);
+    console.error("[admin/cv/preview] Failed.", describeError(error));
     return new Response("Preview unavailable", { status: 503, headers: NO_STORE });
   }
 }

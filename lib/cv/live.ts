@@ -2,6 +2,7 @@
 import "server-only";
 import { dangerouslyDeleteByTag } from "@vercel/functions";
 import { getDb } from "@/lib/db";
+import { describeError } from "@/lib/log";
 
 /** Vercel CDN cache tag on every /cv.pdf response. */
 export const CV_CDN_TAG = "cv";
@@ -23,6 +24,6 @@ export async function purgeCvFromCdn(): Promise<void> {
   try {
     await dangerouslyDeleteByTag(CV_CDN_TAG);
   } catch (error) {
-    console.error("[cv] CDN purge failed; /cv.pdf may serve the previous version until it expires.", error);
+    console.error("[cv] CDN purge failed; /cv.pdf may serve the previous version until it expires.", describeError(error));
   }
 }

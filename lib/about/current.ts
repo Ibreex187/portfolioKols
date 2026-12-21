@@ -13,6 +13,7 @@ import { aboutChapters as fallbackChapters } from "@/content/about";
 import { getDb, isDatabaseConfigured } from "@/lib/db";
 import { parseAboutContent } from "@/lib/about/schema";
 import type { AboutChapter } from "@/lib/types";
+import { describeError } from "@/lib/log";
 
 export const ABOUT_CACHE_TAG = "about";
 
@@ -73,7 +74,7 @@ export async function getPublicAbout(): Promise<{
       ? { chapters, source: "database" }
       : { chapters: fallbackChapters, source: "fallback" };
   } catch (error) {
-    console.error("[about] Database read failed; using content/about.ts.", error);
+    console.error("[about] Database read failed; using content/about.ts.", describeError(error));
     return { chapters: fallbackChapters, source: "fallback" };
   }
 }

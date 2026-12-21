@@ -5,7 +5,9 @@ import { requireAdmin } from "@/lib/admin/auth";
 import { getAboutForEditing, listAboutHistory } from "@/lib/admin/about";
 import { isDatabaseConfigured } from "@/lib/db";
 import { AboutForm } from "@/components/admin/AboutForm";
+import { AdminStatusProvider } from "@/components/admin/AdminStatus";
 import { RestoreVersionButton } from "@/components/admin/RestoreVersionButton";
+import { describeError } from "@/lib/log";
 
 export const metadata: Metadata = { title: "About" };
 
@@ -34,7 +36,7 @@ export default async function AdminAboutPage() {
   try {
     [current, history] = await Promise.all([getAboutForEditing(), listAboutHistory()]);
   } catch (error) {
-    console.error("[admin/about] Database read failed.", error);
+    console.error("[admin/about] Database read failed.", describeError(error));
     return (
       <div className="flex flex-col gap-4">
         <h1 className="text-3xl font-semibold tracking-tight text-foreground">About</h1>
@@ -66,45 +68,47 @@ export default async function AdminAboutPage() {
         </p>
       </div>
 
-      <AboutForm initial={current.chapters} versionId={current.currentVersionId} />
+      <AdminStatusProvider>
+        <AboutForm initial={current.chapters} versionId={current.currentVersionId} />
 
-      <section aria-labelledby="history-heading" className="flex flex-col gap-4">
-        <h2 id="history-heading" className="text-xl font-semibold text-foreground">
-          History
-        </h2>
-        {history.length === 0 ? (
-          <p className="text-muted-foreground">No versions saved yet.</p>
-        ) : (
-          <ul className="flex flex-col divide-y divide-border rounded-md border border-border">
-            {history.map((version) => (
-              <li key={version.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-                <div className="text-sm">
-                  <p className="text-foreground">
-                    Saved {dateFormat.format(version.createdAt)} by @{version.createdBy}
-                  </p>
-                  {/* createdAt comes from the database clock and activatedAt from
-                      the app's, so only a gap of over a minute means a restore. */}
-                  {version.activatedAt &&
-                    Math.abs(version.activatedAt.getTime() - version.createdAt.getTime()) > 60_000 && (
-                      <p className="text-muted-foreground">
-                        Last made live {dateFormat.format(version.activatedAt)}
-                      </p>
-                    )}
-                </div>
-                {version.isCurrent ? (
-                  <span className="rounded-md bg-muted px-3 py-1.5 text-sm font-medium text-foreground">
-                    Live
-                  </span>
-                ) : version.isValid ? (
-                  <RestoreVersionButton id={version.id} />
-                ) : (
-                  <span className="text-sm text-muted-foreground">Can&rsquo;t restore (invalid)</span>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+        <section aria-labelledby="history-heading" className="flex flex-col gap-4">
+          <h2 id="history-heading" className="text-xl font-semibold text-foreground">
+            History
+          </h2>
+          {history.length === 0 ? (
+            <p className="text-muted-foreground">No versions saved yet.</p>
+          ) : (
+            <ul className="flex flex-col divide-y divide-border rounded-md border border-border">
+              {history.map((version) => (
+                <li key={version.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+                  <div className="text-sm">
+                    <p className="text-foreground">
+                      Saved {dateFormat.format(version.createdAt)} by @{version.createdBy}
+                    </p>
+                    {/* createdAt comes from the database clock and activatedAt from
+                        the app's, so only a gap of over a minute means a restore. */}
+                    {version.activatedAt &&
+                      Math.abs(version.activatedAt.getTime() - version.createdAt.getTime()) > 60_000 && (
+                        <p className="text-muted-foreground">
+                          Last made live {dateFormat.format(version.activatedAt)}
+                        </p>
+                      )}
+                  </div>
+                  {version.isCurrent ? (
+                    <span className="rounded-md bg-muted px-3 py-1.5 text-sm font-medium text-foreground">
+                      Live
+                    </span>
+                  ) : version.isValid ? (
+                    <RestoreVersionButton id={version.id} />
+                  ) : (
+                    <span className="text-sm text-muted-foreground">Can&rsquo;t restore (invalid)</span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </AdminStatusProvider>
     </div>
   );
 }
