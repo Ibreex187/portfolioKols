@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 import { siteConfig } from "@/content/site-config";
 import { getProjectSlugs } from "@/lib/content";
 
+// Public pages only. Never add /admin or /api routes here.
 const STATIC_ROUTES = [
   "",
   "/projects",

@@ -21,6 +21,7 @@ export default defineConfig({
     // PgBouncer in transaction mode, which breaks the session-level locks
     // `prisma migrate` takes. `prisma generate` needs no URL at all, so this
     // may be undefined in CI and during `npm install`.
-    url: process.env.DATABASE_URL_UNPOOLED ?? process.env.DATABASE_URL,
+    // `||`, not `??`: an empty DATABASE_URL_UNPOOLED= line must also fall back.
+    url: process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL,
   },
 });

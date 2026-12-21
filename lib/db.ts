@@ -1,9 +1,9 @@
 // The single Prisma client for the app, connected to Neon through the
 // WebSocket-pooled driver adapter (supports interactive transactions).
 //
-// Server-only: it is imported only from server code (route handlers, server
-// actions, server components). The generated client imports node: modules,
-// so pulling it into a client bundle fails the build instead of leaking.
+// "server-only" makes the build fail if this module is ever imported from a
+// Client Component, so the connection string can never reach the browser.
+import "server-only";
 import { PrismaNeon } from "@prisma/adapter-neon";
 import { PrismaClient } from "@/lib/generated/prisma/client";
 

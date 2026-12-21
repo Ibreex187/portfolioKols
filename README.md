@@ -43,8 +43,44 @@ Other scripts: `npm run lint`, `npm run build`, `npm start`.
 | --- | --- | --- |
 | `RESEND_API_KEY` | Vercel and `.env.local` | Sends contact-form messages |
 | `NEXT_PUBLIC_SITE_URL` | Vercel (Production) | Canonical URL for metadata, OG images, sitemap and robots. Locally it falls back to `http://localhost:3000`. |
-| `DATABASE_URL` | Vercel and `.env.local` | Neon **pooled** connection string, used by the app at runtime (`lib/db.ts`). |
-| `DATABASE_URL_UNPOOLED` | Vercel and `.env.local` | Neon **direct** connection string, used only by `prisma migrate` (`prisma.config.ts`). |
+| `DATABASE_URL` | Vercel (Production, set by the Neon integration) and `.env.local` (`dev` branch) | Neon **pooled** connection string, used by the app at runtime (`lib/db.ts`). |
+| `DATABASE_URL_UNPOOLED` | Vercel (Production, set by the Neon integration) and `.env.local` (`dev` branch) | Neon **direct** connection string, used only by `prisma migrate` (`prisma.config.ts`). |
+| `AUTH_SECRET` | Vercel (Production) and `.env.local` | Encrypts the admin session cookie. Use a different value in each place. |
+| `AUTH_GITHUB_ID` / `AUTH_GITHUB_SECRET` | Vercel (Production) and `.env.local` | GitHub OAuth app credentials: the **production** app on Vercel, the **local** app in `.env.local`. |
+| `ADMIN_GITHUB_ID` | Vercel (Production) and `.env.local` | Numeric GitHub user ID of the only account allowed into `/admin`. It also has to match the login in `lib/admin/allowlist.ts`. If unset, nobody can sign in. |
+
+## Database (Neon)
+
+- **Region:** Neon is in AWS `eu-west-2` (London) and the Vercel Function Region
+  is `lhr1` (London). **These must match.** Every page that reads the database
+  makes a round trip per query, so a cross-region setup adds latency to each one.
+- **Vercel integration:** connected to **Production only**. Preview and
+  Development deployments get no database variables, so pages that read the
+  database fall back to the static content in `content/`.
+- **Branches:**
+  - `main` is production.
+  - `dev` is for local work, with auto-delete set to **Never**. `.env.local`
+    holds the `dev` branch's pooled (`DATABASE_URL`) and direct
+    (`DATABASE_URL_UNPOOLED`) URLs.
+  - Never point `.env.local` at `main`: `prisma migrate dev` can reset the
+    database it targets.
+- **New migration (local):** `npm run db:migrate -- --name <change>` creates the
+  migration and applies it to `dev`. Commit the `prisma/migrations/` folder.
+- **Apply committed migrations to production** (one-off, from a fresh PowerShell
+  window):
+
+  ```powershell
+  $env:DATABASE_URL_UNPOOLED = Read-Host "Paste main direct URL"
+  npm run db:deploy
+  Remove-Item Env:DATABASE_URL_UNPOOLED
+  ```
+
+  `Read-Host` keeps the URL, which includes the password, out of PowerShell
+  history. A variable set in the shell takes priority over `.env.local`, so
+  this targets `main`. **Before trusting the result, check the host Prisma
+  prints:** it must be the `main` branch's endpoint and must **not** contain
+  `-pooler`. `migrate deploy` only applies committed migrations and never
+  resets data.
 
 ## Maintenance
 
